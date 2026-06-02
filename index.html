@@ -344,28 +344,28 @@ const STEPS = [
   { badge:'STEP 03', title:'연필 스케치', shortTitle:'연필',
     desc:'2H 연필로 매우 가볍게 전체 구조를 잡습니다. 건물 외곽선, 창문과 문의 위치, 간판의 크기를 대략적으로 스케치합니다. 소실점을 미리 표시해 두면 원근감 표현에 도움이 됩니다. 펜 작업 후 연필선은 지우거나 채색으로 가려집니다.',
     label:'연필 스케치 단계 (시뮬레이션)', anim:'scan', src:'drw',
-    filter:'grayscale(100%) contrast(3) brightness(1.15)', grid:false, compare:false,
+    filter:'pencil', grid:false, compare:false,
     mats:['연필 2H','스케치북','지우개'],
     tips:['매우 가볍게, 지울 수 있을 정도로만 그리세요','수직·수평선 기준으로 건물 구조를 먼저 잡으세요','소실점을 설정해 원근감을 준비하세요','전체 비율을 확인한 후 세부로 이동하세요'] },
 
   { badge:'STEP 04', title:'펜 라인 드로잉', shortTitle:'펜',
     desc:'방수 잉크 펜으로 스케치 위에 선을 따라 그립니다. 가까운 곳의 선은 굵게(0.8mm), 멀리 있는 것은 가늘게(0.3mm) 그려 원근감을 표현합니다. 손으로 자유롭게 그은 선이 어반 드로잉 특유의 생동감을 만들어 냅니다. 그림자 영역은 해칭(빗금)으로 표현합니다.',
     label:'펜 라인 드로잉 단계 (시뮬레이션)', anim:'scan', src:'drw',
-    filter:'grayscale(100%) contrast(1.5)', grid:false, compare:false,
+    filter:'ink', grid:false, compare:false,
     mats:['방수 잉크 펜 0.3mm','방수 잉크 펜 0.5mm','굵은 펜 0.8mm'],
     tips:['반드시 방수(Waterproof) 잉크를 사용하세요','가까운 것은 굵게, 먼 것은 가늘게 — 원근감의 핵심','선이 완벽하지 않아도 됩니다, 자신감 있게 그으세요','해칭(빗금)으로 어두운 부분을 표현하세요'] },
 
   { badge:'STEP 05', title:'기본 채색 (밑색)', shortTitle:'채색',
     desc:'수채화 물감으로 밝은 색부터 넓게 채색합니다. 하늘, 벽면, 간판의 배경색 등 밑색을 연하게 깔아 줍니다. 밝은색 → 어두운 색 순서로 작업하며, 각 색이 완전히 마른 후 다음 색을 올립니다. 종이의 흰색을 적극 활용해 빛을 표현합니다.',
     label:'기본 채색 단계 (시뮬레이션)', anim:'wash', src:'drw',
-    filter:'saturate(28%) brightness(1.08)', grid:false, compare:false,
+    filter:'wash', grid:false, compare:false,
     mats:['수채화 물감','납작 붓 8~12호','물통 2개','화장지'],
     tips:['밝은색(옅은색)부터 시작해 점점 어둡게 채색하세요','각 색이 마른 후 다음 색을 올리세요 (번짐 방지)','종이의 흰 여백을 남겨 빛을 표현하세요','물의 양을 조절해 투명감을 조절하세요'] },
 
   { badge:'STEP 06', title:'세부 표현 & 마무리', shortTitle:'세부',
     desc:'가는 붓(2~4호)으로 어두운 그림자, 식물의 초록색, 간판의 파란색 등 세부 색상을 올립니다. 화이트 과슈로 밝은 부분(하이라이트)을 추가하면 완성도가 높아집니다. 너무 많이 그리면 오히려 생동감이 줄어드니, 멀리서 전체를 보며 균형을 확인하세요.',
     label:'세부 표현 단계 (시뮬레이션)', anim:'wash', src:'drw',
-    filter:'saturate(72%) contrast(1.05)', grid:false, compare:false,
+    filter:'detail', grid:false, compare:false,
     mats:['세필 2~4호','화이트 과슈','색연필 (강조용)'],
     tips:['화이트 과슈로 하이라이트(반짝이는 부분)를 추가하세요','그림자에는 보색을 섞어 자연스럽게 표현하세요','너무 많이 그리면 오히려 생동감이 줄어듭니다','마지막에 멀리서 전체 균형을 확인하세요'] },
 
@@ -396,14 +396,50 @@ function buildNav() {
     });
 }
 
-/* ── Canvas filter helper ── */
-function filteredCanvas(img, filter) {
+/* ── Canvas filter helper (pixel manipulation — works in all browsers) ── */
+function filteredCanvas(img, filterType) {
     const c=document.createElement('canvas');
     c.width=img.naturalWidth; c.height=img.naturalHeight;
     const x=c.getContext('2d');
-    if(filter && filter!=='none') x.filter=filter;
     x.drawImage(img,0,0);
-    x.filter='none';
+    if(!filterType || filterType==='none') return c;
+
+    const id=x.getImageData(0,0,c.width,c.height);
+    const d=id.data;
+
+    if(filterType==='pencil') {
+        /* grayscale + high contrast → pencil sketch look */
+        for(let i=0;i<d.length;i+=4){
+            const g=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
+            const v=Math.min(255,Math.max(0,(g-128)*3.2+128));
+            d[i]=d[i+1]=d[i+2]=v;
+        }
+    } else if(filterType==='ink') {
+        /* grayscale + moderate contrast → clean ink-line look */
+        for(let i=0;i<d.length;i+=4){
+            const g=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
+            const v=Math.min(255,Math.max(0,(g-128)*1.8+128));
+            d[i]=d[i+1]=d[i+2]=v;
+        }
+    } else if(filterType==='wash') {
+        /* very low saturation (25%) — pale first-wash look */
+        for(let i=0;i<d.length;i+=4){
+            const g=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
+            d[i]  =g+(d[i]  -g)*0.25;
+            d[i+1]=g+(d[i+1]-g)*0.25;
+            d[i+2]=g+(d[i+2]-g)*0.25;
+        }
+    } else if(filterType==='detail') {
+        /* medium saturation (70%) — almost-done look */
+        for(let i=0;i<d.length;i+=4){
+            const g=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
+            d[i]  =g+(d[i]  -g)*0.70;
+            d[i+1]=g+(d[i+1]-g)*0.70;
+            d[i+2]=g+(d[i+2]-g)*0.70;
+        }
+    }
+
+    x.putImageData(id,0,0);
     return c;
 }
 
