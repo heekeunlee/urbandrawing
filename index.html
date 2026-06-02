@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>어반 드로잉 배우기 | 유달건강원</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #18150f;
+            --surface: #211d15;
+            --surface2: #2a2419;
+            --surface3: #322d20;
+            --accent: #c8a96e;
+            --accent-dim: #8a7248;
+            --green: #7a9e7e;
+            --blue: #6b8fa8;
+            --text: #ede5d8;
+            --text-dim: #8a7f70;
+            --border: #3a3225;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ── Header ── */
+        header {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 20px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--accent);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .logo-text h1 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text);
+            line-height: 1.2;
+        }
+
+        .logo-text p {
+            font-size: 0.72rem;
+            color: var(--text-dim);
+        }
+
+        .header-badge {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 6px 14px;
+            font-size: 0.75rem;
+            color: var(--accent);
+            white-space: nowrap;
+        }
+
+        /* ── Step Progress Bar ── */
+        .progress-section {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 24px;
+        }
+
+        .step-nav {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0;
+            overflow-x: auto;
+            padding-bottom: 4px;
+            scrollbar-width: none;
+        }
+
+        .step-nav::-webkit-scrollbar { display: none; }
+
+        .step-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            min-width: 64px;
+        }
+
+        .step-circle {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 2px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--text-dim);
+            background: var(--surface2);
+            transition: all 0.35s ease;
+            position: relative;
+            z-index: 1;
+        }
+
+        .step-item.active .step-circle {
+            border-color: var(--accent);
+            background: var(--accent);
+            color: var(--bg);
+            box-shadow: 0 0 0 4px rgba(200,169,110,0.2);
+        }
+
+        .step-item.done .step-circle {
+            border-color: var(--green);
+            background: var(--green);
+            color: var(--bg);
+        }
+
+        .step-circle-label {
+            font-size: 0.6rem;
+            color: var(--text-dim);
+            text-align: center;
+            line-height: 1.3;
+            max-width: 58px;
+        }
+
+        .step-item.active .step-circle-label { color: var(--accent); }
+        .step-item.done .step-circle-label { color: var(--green); }
+
+        .step-line {
+            flex: 1;
+            height: 2px;
+            background: var(--border);
+            min-width: 16px;
+            max-width: 40px;
+            margin-bottom: 18px;
+            transition: background 0.35s;
+        }
+
+        .step-line.done { background: var(--green); }
+
+        /* ── Layout ── */
+        .content-wrap {
+            max-width: 1080px;
+            margin: 0 auto;
+            padding: 24px 16px 40px;
+        }
+
+        .step-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+
+        @media (max-width: 720px) {
+            .step-layout { grid-template-columns: 1fr; }
+        }
+
+        /* ── Canvas Panel ── */
+        .canvas-panel {
+            position: relative;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            cursor: crosshair;
+        }
+
+        #mainCanvas {
+            width: 100%;
+            height: auto;
+            display: block;
+            transition: filter 0.6s ease;
+        }
+
+        .canvas-label {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background: rgba(24,21,15,0.85);
+            backdrop-filter: blur(4px);
+            color: var(--text);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            letter-spacing: 0.02em;
+            border: 1px solid rgba(200,169,110,0.3);
+        }
+
+        .slider-hint {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(200,169,110,0.9);
+            color: var(--bg);
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            white-space: nowrap;
+            display: none;
+        }
+
+        .slider-hint.show { display: block; }
+
+        /* Grid overlay */
+        .grid-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+
+        .grid-overlay.show { opacity: 1; }
+
+        .grid-overlay svg {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            inset: 0;
+        }
+
+        /* ── Info Panel ── */
+        .info-panel {
+            background: var(--surface);
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .step-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--accent);
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        .step-badge-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent);
+        }
+
+        .step-title {
+            font-size: 1.5rem;
+            font-weight: 900;
+            color: var(--text);
+            line-height: 1.2;
+        }
+
+        .step-desc {
+            font-size: 0.88rem;
+            line-height: 1.85;
+            color: var(--text-dim);
+        }
+
+        .compare-thumb {
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        .compare-thumb img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .compare-thumb-label {
+            padding: 8px 12px;
+            background: var(--surface2);
+            font-size: 0.72rem;
+            color: var(--text-dim);
+        }
+
+        .section-label {
+            font-size: 0.68rem;
+            font-weight: 700;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 10px;
+        }
+
+        .materials {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .chip {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 5px 13px;
+            font-size: 0.76rem;
+            color: var(--text-dim);
+        }
+
+        .chip.accent {
+            border-color: var(--accent-dim);
+            color: var(--accent);
+            background: rgba(200,169,110,0.08);
+        }
+
+        .tips-box {
+            background: var(--surface2);
+            border-left: 3px solid var(--accent);
+            border-radius: 0 10px 10px 0;
+            padding: 14px 16px;
+        }
+
+        .tips-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .tips-list li {
+            font-size: 0.82rem;
+            color: var(--text-dim);
+            padding-left: 16px;
+            position: relative;
+            line-height: 1.5;
+        }
+
+        .tips-list li::before {
+            content: '▸';
+            position: absolute;
+            left: 0;
+            color: var(--accent);
+        }
+
+        /* ── Navigation ── */
+        .nav-bar {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 16px;
+            margin-top: 28px;
+        }
+
+        .btn {
+            padding: 13px 30px;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            letter-spacing: 0.02em;
+        }
+
+        .btn-prev {
+            background: var(--surface2);
+            color: var(--text-dim);
+            border: 1px solid var(--border);
+        }
+
+        .btn-prev:hover:not(:disabled) {
+            border-color: var(--text-dim);
+            color: var(--text);
+        }
+
+        .btn-next {
+            background: var(--accent);
+            color: var(--bg);
+            min-width: 130px;
+        }
+
+        .btn-next:hover:not(:disabled) {
+            background: #d4b87a;
+        }
+
+        .btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .step-count {
+            color: var(--text-dim);
+            font-size: 0.82rem;
+            min-width: 50px;
+            text-align: center;
+        }
+
+        /* ── Footer ── */
+        footer {
+            text-align: center;
+            padding: 20px;
+            font-size: 0.72rem;
+            color: var(--text-dim);
+            border-top: 1px solid var(--border);
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">
+        <div class="logo-icon">✏️</div>
+        <div class="logo-text">
+            <h1>어반 드로잉 배우기</h1>
+            <p>Urban Sketching — 단계별 학습 가이드</p>
+        </div>
+    </div>
+    <div class="header-badge">유달건강원 · 실습 예제</div>
+</header>
+
+<div class="progress-section">
+    <nav class="step-nav" id="stepNav"></nav>
+</div>
+
+<div class="content-wrap">
+    <div class="step-layout">
+        <div class="canvas-panel" id="canvasPanel">
+            <canvas id="mainCanvas"></canvas>
+            <div class="canvas-label" id="canvasLabel">현재 단계</div>
+            <div class="grid-overlay" id="gridOverlay">
+                <svg viewBox="0 0 3 2" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+                    <line x1="1" y1="0" x2="1" y2="2" stroke="rgba(200,169,110,0.65)" stroke-width="0.012" stroke-dasharray="0.04,0.03"/>
+                    <line x1="2" y1="0" x2="2" y2="2" stroke="rgba(200,169,110,0.65)" stroke-width="0.012" stroke-dasharray="0.04,0.03"/>
+                    <line x1="0" y1="0.667" x2="3" y2="0.667" stroke="rgba(200,169,110,0.65)" stroke-width="0.012" stroke-dasharray="0.04,0.03"/>
+                    <line x1="0" y1="1.333" x2="3" y2="1.333" stroke="rgba(200,169,110,0.65)" stroke-width="0.012" stroke-dasharray="0.04,0.03"/>
+                    <circle cx="1" cy="0.667" r="0.04" fill="rgba(200,169,110,0.8)"/>
+                    <circle cx="2" cy="0.667" r="0.04" fill="rgba(200,169,110,0.8)"/>
+                    <circle cx="1" cy="1.333" r="0.04" fill="rgba(200,169,110,0.8)"/>
+                    <circle cx="2" cy="1.333" r="0.04" fill="rgba(200,169,110,0.8)"/>
+                </svg>
+            </div>
+            <div class="slider-hint" id="sliderHint">← 드래그해서 비교하기 →</div>
+        </div>
+
+        <div class="info-panel" id="infoPanel"></div>
+    </div>
+
+    <div class="nav-bar">
+        <button class="btn btn-prev" id="prevBtn" onclick="go(-1)">← 이전</button>
+        <span class="step-count" id="stepCount">1 / 7</span>
+        <button class="btn btn-next" id="nextBtn" onclick="go(1)">다음 →</button>
+    </div>
+</div>
+
+<footer>어반 드로잉(Urban Sketching)은 현장에서 직접 스케치하는 드로잉 문화입니다 · urbansketchers.org</footer>
+
+<script>
+const photo = new Image();
+const drw   = new Image();
+photo.src = '원본.png';
+drw.src   = '드로잉1.png';
+
+let loaded = 0;
+let cur = 0;
+let sliderX = 0.5;
+let dragging = false;
+
+const STEPS = [
+    {
+        badge: 'STEP 01',
+        title: '원본 관찰하기',
+        desc: '어반 드로잉의 시작은 충분한 관찰입니다. 건물의 전체 형태, 간판의 색상과 글씨, 화분들의 크기와 배치, 빛이 들어오는 방향, 그림자가 생기는 위치를 꼼꼼히 살펴봅니다. 현장에서 직접 그릴 때는 5분 이상 관찰한 뒤 스케치북을 펼치는 것이 좋습니다.',
+        label: '참고 사진 (원본)',
+        filter: 'none',
+        grid: false,
+        src: 'photo',
+        compare: false,
+        materials: ['참고 사진 또는 현장', '스케치북 (A5 이상)', '연필 2H'],
+        tips: [
+            '빛의 방향과 그림자 위치를 먼저 파악하세요',
+            '건물의 가장 특징적인 요소가 무엇인지 찾으세요',
+            '화면에 담을 범위(앵글)를 먼저 결정하세요',
+            '눈에 띄는 색상 포인트를 기억해 두세요'
+        ]
+    },
+    {
+        badge: 'STEP 02',
+        title: '구도 잡기',
+        desc: '황금 구도를 위한 "3분할 법칙"을 활용합니다. 화면을 가로·세로로 3등분 나눠 생기는 4개의 교차점 근처에 주요 피사체를 배치합니다. 유달건강원 예제에서는 문(출입구)을 좌측 교차점에, 간판을 상단에 배치했습니다. 어반 드로잉은 전체를 담으려 하기보다 인상적인 부분을 선택하는 것이 중요합니다.',
+        label: '구도 분석 — 3분할 법칙',
+        filter: 'none',
+        grid: true,
+        src: 'photo',
+        compare: false,
+        materials: ['스케치북', '연필 2H (아주 연하게)'],
+        tips: [
+            '교차점(⊕)에 주요 피사체를 배치하세요',
+            '하늘과 지면의 비율을 자유롭게 조절하세요',
+            '시선이 화면 밖으로 나가지 않도록 구성하세요',
+            '전체보다 특징적인 일부에 집중하세요'
+        ]
+    },
+    {
+        badge: 'STEP 03',
+        title: '연필 스케치',
+        desc: '2H 연필로 매우 가볍게 전체 구조를 잡습니다. 건물 외곽선, 창문과 문의 위치, 간판의 크기를 대략적으로 스케치합니다. 이 단계에서는 완벽한 선보다 전체 비율과 배치가 중요합니다. 소실점을 미리 표시해 두면 원근감 표현에 도움이 됩니다. 펜 작업 후 연필선은 지우거나 채색으로 가려집니다.',
+        label: '연필 스케치 단계 (시뮬레이션)',
+        filter: 'grayscale(100%) contrast(3) brightness(1.15)',
+        grid: false,
+        src: 'drw',
+        compare: false,
+        materials: ['연필 2H', '스케치북', '지우개'],
+        tips: [
+            '매우 가볍게, 지울 수 있을 정도로만 그리세요',
+            '수직·수평선을 기준으로 건물 구조를 먼저 잡으세요',
+            '소실점을 설정해 원근감을 준비하세요',
+            '전체 비율을 먼저 확인한 후 세부로 이동하세요'
+        ]
+    },
+    {
+        badge: 'STEP 04',
+        title: '펜 라인 드로잉',
+        desc: '방수 잉크 펜(0.3~0.5mm)으로 스케치 위에 선을 따라 그립니다. 가까운 곳의 선은 굵게(0.8mm), 멀리 있는 것은 가늘게(0.3mm) 그려 원근감을 표현합니다. 직선자보다는 손으로 자유롭게 그은 선이 어반 드로잉 특유의 생동감을 만들어 냅니다. 그림자 영역은 해칭(빗금)으로 표현합니다.',
+        label: '펜 라인 드로잉 단계 (시뮬레이션)',
+        filter: 'grayscale(100%) contrast(1.4) brightness(1.05)',
+        grid: false,
+        src: 'drw',
+        compare: false,
+        materials: ['방수 잉크 펜 0.3mm', '방수 잉크 펜 0.5mm', '굵은 펜 0.8mm'],
+        tips: [
+            '반드시 방수(Waterproof) 잉크를 사용하세요',
+            '가까운 것은 굵게, 먼 것은 가늘게 — 원근감의 핵심',
+            '선이 완벽하지 않아도 됩니다, 자신감 있게 그으세요',
+            '해칭(빗금)으로 어두운 부분을 표현하세요'
+        ]
+    },
+    {
+        badge: 'STEP 05',
+        title: '기본 채색 (밑색)',
+        desc: '수채화 물감으로 밝은 색부터 넓게 채색합니다. 하늘 배경, 벽면의 기본색, 간판의 배경색 등 밑색을 연하게 깔아 줍니다. 수채화는 밝은색 → 어두운 색 순서로 작업하며, 각 색이 완전히 마른 후 다음 색을 올립니다. 어반 드로잉에서는 종이의 흰색을 적극 활용해 빛을 표현합니다.',
+        label: '기본 채색 단계 (시뮬레이션)',
+        filter: 'saturate(30%) brightness(1.1)',
+        grid: false,
+        src: 'drw',
+        compare: false,
+        materials: ['수채화 물감', '납작 붓 8~12호', '물통 2개', '화장지'],
+        tips: [
+            '밝은색(옅은색)부터 시작해 점점 어둡게 채색하세요',
+            '각 색이 마른 후 다음 색을 올리세요 (번짐 방지)',
+            '종이의 흰 여백을 남겨 빛을 표현하세요',
+            '물의 양을 조절해 투명감을 조절하세요'
+        ]
+    },
+    {
+        badge: 'STEP 06',
+        title: '세부 표현 & 마무리',
+        desc: '가는 붓(2~4호)으로 어두운 그림자, 식물의 초록색, 간판의 파란색 등 세부 색상을 올립니다. 꽃잎, 화분의 무늬, 간판 글씨 주변 효과 등을 세밀하게 표현합니다. 화이트 과슈로 밝은 부분(하이라이트)을 추가하면 완성도가 높아집니다. 멀리서 전체를 보며 균형을 확인하세요.',
+        label: '세부 표현 단계 (시뮬레이션)',
+        filter: 'saturate(70%) contrast(1.05)',
+        grid: false,
+        src: 'drw',
+        compare: false,
+        materials: ['세필 2~4호', '화이트 과슈', '색연필 (강조용)'],
+        tips: [
+            '화이트 과슈로 하이라이트(반짝이는 부분)를 추가하세요',
+            '그림자에는 보색을 섞어 자연스럽게 표현하세요',
+            '너무 많이 그리면 오히려 생동감이 줄어듭니다',
+            '마지막에 멀리서 전체 균형을 확인하세요'
+        ]
+    },
+    {
+        badge: 'STEP 07',
+        title: '완성! 원본과 비교',
+        desc: '완성된 어반 드로잉입니다! 사진과 나란히 비교해 보세요. 어반 드로잉은 사진처럼 사실적으로 재현하는 것이 목표가 아닙니다. 작가의 감성과 해석이 담긴 순간의 기록이 목표입니다. 화분들의 생동감, 파란 간판의 따뜻한 느낌, 건물의 정취가 수채화의 질감으로 새롭게 태어났습니다. 슬라이더를 드래그해서 비교해 보세요!',
+        label: '← 원본   |   드로잉 →',
+        filter: 'none',
+        grid: false,
+        src: 'compare',
+        compare: true,
+        materials: ['완성!', 'Urban Sketchers', '나만의 작품'],
+        tips: [
+            '날짜, 장소, 날씨를 작품 귀퉁이에 메모하세요',
+            'SNS에 공유하고 다른 어반 스케처들과 교류하세요',
+            '꾸준한 연습이 실력 향상의 지름길입니다',
+            'urbansketchers.org 커뮤니티에 참여해 보세요!'
+        ]
+    }
+];
+
+photo.onload = drw.onload = () => {
+    if (++loaded === 2) init();
+};
+
+function init() {
+    buildNav();
+    render(0);
+}
+
+function buildNav() {
+    const nav = document.getElementById('stepNav');
+    STEPS.forEach((s, i) => {
+        if (i > 0) {
+            const line = document.createElement('div');
+            line.className = 'step-line';
+            line.id = `line-${i}`;
+            nav.appendChild(line);
+        }
+        const item = document.createElement('div');
+        item.className = 'step-item';
+        item.id = `dot-${i}`;
+        const shortTitle = s.title.includes('완성') ? '완성' :
+                           s.title.split(' ')[0];
+        item.innerHTML = `<div class="step-circle">${i + 1}</div>
+                          <div class="step-circle-label">${shortTitle}</div>`;
+        item.onclick = () => render(i);
+        nav.appendChild(item);
+    });
+}
+
+function render(idx) {
+    cur = idx;
+    const s = STEPS[idx];
+
+    // Nav state
+    STEPS.forEach((_, i) => {
+        const dot  = document.getElementById(`dot-${i}`);
+        const line = document.getElementById(`line-${i}`);
+        dot.className  = 'step-item' + (i === idx ? ' active' : i < idx ? ' done' : '');
+        if (line) line.className = 'step-line' + (i <= idx ? ' done' : '');
+    });
+
+    document.getElementById('stepCount').textContent = `${idx + 1} / ${STEPS.length}`;
+    document.getElementById('prevBtn').disabled = idx === 0;
+    const nextBtn = document.getElementById('nextBtn');
+    nextBtn.disabled = idx === STEPS.length - 1;
+    nextBtn.textContent = idx === STEPS.length - 2 ? '완성 보기 →' : '다음 →';
+
+    // Canvas
+    const canvas = document.getElementById('mainCanvas');
+    const ctx = canvas.getContext('2d');
+    const baseImg = s.src === 'photo' ? photo : drw;
+
+    canvas.width  = baseImg.naturalWidth;
+    canvas.height = baseImg.naturalHeight;
+
+    if (s.compare) {
+        canvas.style.filter = 'none';
+        sliderX = 0.5;
+        drawCompare(ctx, canvas.width, canvas.height);
+        enableSlider(canvas);
+        document.getElementById('sliderHint').classList.add('show');
+    } else {
+        canvas.style.filter = s.filter;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.globalAlpha = 1;
+        ctx.drawImage(baseImg, 0, 0, canvas.width, canvas.height);
+        disableSlider(canvas);
+        document.getElementById('sliderHint').classList.remove('show');
+    }
+
+    document.getElementById('gridOverlay').className =
+        'grid-overlay' + (s.grid ? ' show' : '');
+    document.getElementById('canvasLabel').textContent = s.label;
+
+    // Info panel
+    const compareHtml = s.compare ? `
+        <div class="compare-thumb">
+            <img src="원본.png" alt="원본 사진">
+            <div class="compare-thumb-label">▲ 원본 참고 사진 — 캔버스 슬라이더와 비교해 보세요</div>
+        </div>` : '';
+
+    const mats = s.materials.map(m => `<span class="chip${m === '완성!' || m === 'Urban Sketchers' || m === '나만의 작품' ? ' accent' : ''}">${m}</span>`).join('');
+    const tips = s.tips.map(t => `<li>${t}</li>`).join('');
+
+    document.getElementById('infoPanel').innerHTML = `
+        <div class="step-badge"><div class="step-badge-dot"></div>${s.badge}</div>
+        <h2 class="step-title">${s.title}</h2>
+        <p class="step-desc">${s.desc}</p>
+        ${compareHtml}
+        <div>
+            <div class="section-label">필요한 재료</div>
+            <div class="materials">${mats}</div>
+        </div>
+        <div class="tips-box">
+            <div class="section-label">핵심 포인트</div>
+            <ul class="tips-list">${tips}</ul>
+        </div>`;
+}
+
+function drawCompare(ctx, w, h) {
+    const splitX = Math.round(w * sliderX);
+    ctx.clearRect(0, 0, w, h);
+
+    // Right: drawing
+    ctx.drawImage(drw, 0, 0, w, h);
+
+    // Left: photo (clipped)
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, splitX, h);
+    ctx.clip();
+    ctx.drawImage(photo, 0, 0, w, h);
+    ctx.restore();
+
+    // Divider line
+    ctx.beginPath();
+    ctx.moveTo(splitX, 0);
+    ctx.lineTo(splitX, h);
+    ctx.strokeStyle = 'rgba(200,169,110,0.9)';
+    ctx.lineWidth = Math.max(2, w * 0.003);
+    ctx.stroke();
+
+    // Drag handle circle
+    const cy = h / 2;
+    ctx.beginPath();
+    ctx.arc(splitX, cy, Math.max(16, w * 0.025), 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(200,169,110,0.9)';
+    ctx.fill();
+    ctx.fillStyle = 'rgba(24,21,15,0.9)';
+    ctx.font = `bold ${Math.max(12, w * 0.018)}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('⇔', splitX, cy);
+}
+
+function enableSlider(canvas) {
+    const ctx = canvas.getContext('2d');
+    const getX = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        return Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    };
+
+    canvas._ondown = (e) => {
+        dragging = true;
+        e.preventDefault();
+        sliderX = getX(e);
+        drawCompare(ctx, canvas.width, canvas.height);
+    };
+    canvas._onmove = (e) => {
+        if (!dragging) return;
+        e.preventDefault();
+        sliderX = getX(e);
+        drawCompare(ctx, canvas.width, canvas.height);
+    };
+    canvas._onup = () => { dragging = false; };
+
+    canvas.addEventListener('mousedown', canvas._ondown);
+    canvas.addEventListener('mousemove', canvas._onmove);
+    canvas.addEventListener('touchstart', canvas._ondown, { passive: false });
+    canvas.addEventListener('touchmove', canvas._onmove, { passive: false });
+    window.addEventListener('mouseup', canvas._onup);
+    window.addEventListener('touchend', canvas._onup);
+}
+
+function disableSlider(canvas) {
+    if (canvas._ondown) {
+        canvas.removeEventListener('mousedown', canvas._ondown);
+        canvas.removeEventListener('mousemove', canvas._onmove);
+        canvas.removeEventListener('touchstart', canvas._ondown);
+        canvas.removeEventListener('touchmove', canvas._onmove);
+        window.removeEventListener('mouseup', canvas._onup);
+        window.removeEventListener('touchend', canvas._onup);
+    }
+}
+
+function go(dir) {
+    const next = cur + dir;
+    if (next >= 0 && next < STEPS.length) {
+        render(next);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+}
+
+// Keyboard navigation
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') go(1);
+    if (e.key === 'ArrowLeft')  go(-1);
+});
+</script>
+</body>
+</html>
